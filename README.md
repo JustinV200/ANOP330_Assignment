@@ -4,6 +4,8 @@ A Streamlit app for a bank's call-center manager deciding who to call about a te
 
 Team: Justin Verlin and Martin Lorinkov
 
+Live app: https://anop330-verlin-lorinkov.streamlit.app/
+
 ## How to use the app
 
 The app asks for 7 things about the customer, all bounded to the ranges in the training data:
