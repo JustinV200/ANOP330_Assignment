@@ -19,7 +19,7 @@ campaign = st.number_input("Call number this campaign (1 is the first call)", mi
 previous = st.number_input("Contacts in previous campaigns", min_value=0, max_value=7, value=0)
 prev_success = st.checkbox("Subscribed in the last campaign", disabled=previous == 0)
 euribor3m = st.slider("3-month Euribor rate", 0.6, 5.1, 1.5, step=0.001, format="%.3f")
-st.caption("The training data (2008 to 2010) only has rates from about 0.6 to 2 and 4 to 5.1, so in between the chance can jump around and isn't reliable.")
+st.caption("Our data only has rates near 0.6 to 2 and 4 to 5.1, so results for rates in between are guesses.")
 # threshold is shown in percent, the saved one is a probability so it gets multiplied by 100
 threshold = st.slider("Decision threshold", 5.0, 95.0, round(float(bundle["threshold"]) * 100, 1), step=0.1, format="%.1f%%")
 
