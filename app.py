@@ -1,68 +1,45 @@
-# Streamlit ML web app demo: loan default prediction
-# Loads a model saved with pickle (model.pkl) and predicts for one new customer.
-# Deploy by uploading app.py, model.pkl and requirements.txt to GitHub,
-# then creating an app on Streamlit Community Cloud.
-
-import streamlit as st
-import pandas as pd
 import pickle
+import pandas as pd
+import streamlit as st
 
-# --- Page setup (must be the first Streamlit command) ---
-st.set_page_config(page_title="Loan Default ML Predictor - Verlin & Lorinkov", layout="centered")
+# model.pkl comes from the notebook, it holds the tree, column order, threshold and job levels
+with open("model.pkl", "rb") as f:
+    bundle = pickle.load(f)
+model = bundle["model"]
+feature_columns = bundle["feature_columns"]
 
-# --- Open the file and load the model ---
-file_to_load = 'model.pkl'
-with open(file_to_load, 'rb') as file:
-    loaded_model = pickle.load(file)
+st.title("Term deposit call list")
+st.write("Enter a customer to get the chance they subscribe and whether to put them on the call list.")
 
-# --- Streamlit UI ---
-st.title("Loan Default Prediction")
-st.caption("By Justin Verlin and Martin Lorinkov")
-st.markdown("Enter a potential loan customer's details to predict their risk of default.")
+# inputs are bounded to the ranges in the training data
+age = st.slider("Age", 17, 98, 40)
+job = st.selectbox("Job", bundle["job_levels"])
+cellular = st.checkbox("Cellular number on file")
+campaign = st.number_input("Call number this campaign (1 is the first call)", min_value=1, max_value=56, value=1)
+previous = st.number_input("Contacts in previous campaigns", min_value=0, max_value=7, value=0)
+prev_success = st.checkbox("Subscribed in the last campaign", disabled=previous == 0)
+euribor3m = st.slider("3-month Euribor rate", 0.6, 5.1, 1.5, step=0.001, format="%.3f")
+st.caption("The training data (2008 to 2010) only has rates from about 0.6 to 2 and 4 to 5.1, so in between the chance can jump around and isn't reliable.")
+# threshold is shown in percent, the saved one is a probability so it gets multiplied by 100
+threshold = st.slider("Decision threshold", 5.0, 95.0, round(float(bundle["threshold"]) * 100, 1), step=0.1, format="%.1f%%")
 
-# User input. The ranges match the data the model was trained on.
-ownhome = st.checkbox("Owns their home?")
-income = st.number_input("Annual income ($)", min_value=10000, max_value=300000, value=65000, step=1000)
-dti = st.slider("Debt-to-income ratio (%)", 0.0, 40.0, 17.0, 0.5)
-fico = st.slider("FICO score", 660, 845, 690)
+# same columns, same order as the notebook, job is one-hot with admin. as all zeros
+row = pd.DataFrame(0, index=[0], columns=feature_columns)
+row["age"] = age
+row["cellular"] = int(cellular)
+row["campaign"] = campaign
+row["previous"] = previous
+row["prev_success"] = int(prev_success and previous >= 1)  # only counts with a previous contact
+row["euribor3m"] = euribor3m
+if job in feature_columns:
+    row[job] = 1
 
-# The decision threshold turns a probability into a class.
-# 0.50 gives the same class as loaded_model.predict().
-threshold = st.slider("Decision threshold (flag as Default at or above this probability)", 0.05, 0.95, 0.50, 0.05)
+prob = model.predict_proba(row)[0, 1]
+st.metric("Chance of subscribing", f"{prob:.1%}")
 
-# --- Prediction ---
-if st.button("Predict Loan Default"):
-    # Column names and column order must match the training data
-    new_customer = pd.DataFrame({
-        'home_ownership': [int(ownhome)],
-        'income': [income],
-        'dti': [dti],
-        'fico': [fico]
-    })
-
-    # Output 1: predicted probability of default (class 1 = default)
-    prob_default = loaded_model.predict_proba(new_customer)[0, 1]
-
-    # Output 2: predicted class, using the decision threshold
-    if prob_default >= threshold:
-        predicted_class = "Default"
-    else:
-        predicted_class = "Not Default"
-
-    # Display both outputs
-    st.write(f"Predicted probability of default: **{prob_default:.2f}**")
-    if predicted_class == "Default":
-        st.error(f"Predicted class: **{predicted_class}**")
-    else:
-        st.success(f"Predicted class: **{predicted_class}**")
-
-    # Show the two probabilities as a simple bar chart
-    chart_data = pd.DataFrame(
-        {'Probability': [prob_default, 1 - prob_default]},
-        index=['Default', 'Not Default']
-    )
-    st.write("Prediction breakdown:")
-    st.bar_chart(chart_data)
-
-st.markdown("---")
-st.markdown("**Developed by Justin Verlin and Martin Lorinkov** | ANOP 330 ML web app demo | Powered by Streamlit")
+if prob * 100 >= threshold:
+    st.markdown("## :green[Call]")
+    st.write("Put this customer on today's list, and work down from the highest chance until the agents run out of time.")
+else:
+    st.markdown("## :red[Don't call]")
+    st.write("Leave this customer off today's list unless there's time left after everyone marked Call.")
