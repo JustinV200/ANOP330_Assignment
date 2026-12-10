@@ -15,7 +15,7 @@ st.write("Enter a customer to get the chance they subscribe and whether to put t
 age = st.slider("Age", 17, 98, 40)
 job = st.selectbox("Job", bundle["job_levels"])
 cellular = st.checkbox("Cellular number on file")
-campaign = st.number_input("Call number this campaign (1 is the first call)", min_value=1, max_value=56, value=1)
+campaign = st.number_input("Times this customer has been called this campaign, counting this call (1 means this is the first call)", min_value=1, max_value=56, value=1)
 previous = st.number_input("Contacts in previous campaigns", min_value=0, max_value=7, value=0)
 prev_success = st.checkbox("Subscribed in the last campaign", disabled=previous == 0)
 euribor3m = st.slider("3-month Euribor rate", 0.6, 5.1, 1.5, step=0.001, format="%.3f")
